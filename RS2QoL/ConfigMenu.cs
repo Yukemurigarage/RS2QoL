@@ -218,6 +218,15 @@ namespace RS2QoL
             });
             p.Items.Add(new Item
             {
+                Label = "戦闘の技・術の一覧の ▼ (下に続きがある印) の大きさ",
+                Value = () => BattleDownArrow.Label(BattleDownArrow.Percent),
+                Left = () => BattleDownArrow.Cycle(-1),
+                Entry = BattleDownArrow.Scale,
+                Right = () => BattleDownArrow.Cycle(+1),
+                Activate = () => BattleDownArrow.Cycle(+1),
+            });
+            p.Items.Add(new Item
+            {
                 Label = "所持金のクラウンの絵の大きさ (次に開いた画面から)",
                 Value = () => CoinIcon.Label(CoinIcon.Percent),
                 Left = () => CoinIcon.Cycle(-1),

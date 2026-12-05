@@ -167,7 +167,7 @@ namespace RS2QoL.Patches
         /// src と同じ大きさの透明な絵の中央に、src を percent % に縮めて描く。縮小は元の画素を箱型で平均 (α で重み付け。
         /// 透明な画素の色が縁に混ざって黒ずまないように)。
         /// </summary>
-        private static Texture2D Shrink(Texture2D src, int percent, string key)
+        internal static Texture2D Shrink(Texture2D src, int percent, string key)
         {
             int w = src.width, h = src.height;
             int tw = Mathf.Max(1, Mathf.RoundToInt(w * percent / 100f)), th = Mathf.Max(1, Mathf.RoundToInt(h * percent / 100f));
@@ -230,7 +230,7 @@ namespace RS2QoL.Patches
             Plugin.Log.LogInfo("[ButtonGlyph] built: " + ok + " textures" + (missing > 0 ? ", " + missing + " missing" : ""));
         }
 
-        private static Texture2D LoadOwn(string fname)
+        internal static Texture2D LoadOwn(string fname)
         {
             byte[] bytes = null;
             try { bytes = Util.falloc(fname); } catch { }

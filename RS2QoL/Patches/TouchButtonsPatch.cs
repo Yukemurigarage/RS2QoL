@@ -14,7 +14,7 @@ namespace RS2QoL.Patches
     ///  - メニュー: MenuButton.Draw が描く画面下の とじる / もどる / 決定 (SpriteStudioManager.UpdateAfter から毎フレーム)。
     ///  - 戦闘のコマンド窓: SpriteStudio の UI (1_b_2_a_Control) の部品 L_btn / R_btn (ページ送りの矢印) / btn_joho (情報) /
     ///    btn_return (もどる)。本体は SetVisibleBattleUI(true) で全部品を見せるので、その後ろで 4 つだけ隠す。
-    ///    D_btn (コマンドが多い時の ▼) は「下にまだある」の印でもあるので残す。
+    ///    D_btn (コマンドが多い時の ▼) は「下にまだある」の唯一の印なので、ここでは扱わない (出す・出さないと大きさは BattleDownArrowPatch.cs)。
     ///  - 戦闘の相手選び: CBattleUIReturn.Draw の「もどる」(右下)。
     ///  - ワールドマップ (地域マップ): Util.GuiButton の「ぜんたい / ちいき」「とじる」(Update で描く)。
     ///

@@ -168,6 +168,8 @@ namespace RS2QoL
             Patches.MemDiag.Bind(Config);
             // 画面のボタンの丸文字 (Ⓐ Ⓑ Ⓧ) と矢印の L / R の文字を消す ([Display] HideButtonGlyphs、既定 On)
             Patches.ButtonGlyph.Bind(Config);
+            // 戦闘の技 / 術の一覧の ▼ を小さく・下に続きがある時だけ出す ([Display] BattleDownArrowScalePercent、既定 50)
+            Patches.BattleDownArrow.Bind(Config);
 
             // Patches/ 以下の [HarmonyPatch] をすべて適用する
             var harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);

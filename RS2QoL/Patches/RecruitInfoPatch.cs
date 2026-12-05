@@ -51,6 +51,8 @@ namespace RS2QoL.Patches
         private static int s_loggedMsg = -1;
         private static Core s_core;
         private static Info s_info;
+        private static Window s_rowWin;                  // 3 行目を描いた窓
+        private static readonly List<Window.DrawText> s_rowTexts = new List<Window.DrawText>();   // 窓に描いた 3 行目の字 (決定したら消す)
 
         public static bool IsOpen { get { return s_open; } }
 
@@ -314,10 +316,13 @@ namespace RS2QoL.Patches
             if (s_failed || Enabled == null || !Enabled.Value) return;
             if (c.select_count != 2)
             {
-                if (c.select_count < 2) s_rowActive = false;   // flash_select で組み直し
+                if (c.select_count < 2 && s_rowActive) { s_rowActive = false; EraseRow(); }   // flash_select で組み直し
                 return;
             }
             if (s_rowActive) return;
+            // 決定した瞬間: select_sa → put_select (決定、is_message_select = false、mess_adrs を進める) → AfterPutSelect (2 択に戻して行を消す) の後に
+            // この Postfix が来る。ここで足し直すと消したばかりの 3 行目を窓に描き直してしまい、続きの文と重なる (ログ 2026-11-01: decided の直後に option added)
+            if (!c.is_message_select) return;
             try
             {
                 string first = Decode(c.select_work[0]);
@@ -345,11 +350,20 @@ namespace RS2QoL.Patches
                 row[n] = 0;
                 // 本体の 2 行は script の put_moji2 が窓の画像 (Window.m_draw_text、色 3、1 文字 14 ドット) に描いて残る。足した行は put_select の
                 // 点滅の重ね描き (選ばれている行だけ、alpha = cursor_cnt) でしか描かれず、カーソルが乗るまで見えなかった (ユーザー 2026-10-18)。
-                // put_moji2 と同じく窓に描いておく (230 = 空白は進めるだけ)
+                // put_moji2 と同じく窓に描いておく (230 = 空白は進めるだけ)。描いた字 (Window.DrawText) は覚えておき、決定したら EraseRow で窓から外す:
+                // 窓の字は閉じるまで残るので、断った後に同じ窓へ続きの文を書く script (シティシーフ msg 946 → 945 の「いざというときは、頼む」、
+                // 943 → 942、939 → 938。他の仲間は別の窓 people_window を開く) では 3 行目の上に文が重なって化けた (ユーザー 2026-11-01)
                 int tx = 0;
+                s_rowTexts.Clear();
+                s_rowWin = win;
                 for (int i = 0; i < n && row[i] != 0; i++)   // 0 は終端 (描くと fonttbl[0] の字が出て文字化けに見えた)
                 {
-                    if (row[i] != 230) win.drawFont(row[i], tx, y, 3);
+                    if (row[i] != 230)
+                    {
+                        int before = win.m_draw_text.Count;
+                        win.drawFont(row[i], tx, y, 3);
+                        if (win.m_draw_text.Count > before) s_rowTexts.Add(win.m_draw_text[win.m_draw_text.Count - 1]);
+                    }
                     tx += 14;
                 }
                 c.select_count = 3;
@@ -373,10 +387,11 @@ namespace RS2QoL.Patches
                 if (c.select_count == 3) { c.select_count = 2; if (c.select_now > 1) c.select_now = 0; }
                 s_rowActive = false;
                 s_open = false;
+                EraseRow();
                 return true;
             }
             if (s_open) return false;
-            if (c.select_count != 3) { s_rowActive = false; return true; }
+            if (c.select_count != 3) { s_rowActive = false; EraseRow(); return true; }
             try
             {
                 // キャンセルを「入れない」の決定に読み替える: カーソルを「入れない」に置き、キャンセルのビットを決定のビットに差し替えて本体に渡す
@@ -407,7 +422,24 @@ namespace RS2QoL.Patches
             if (!s_rowActive || c.is_message_select) return;
             if (c.select_count == 3) c.select_count = 2;
             s_rowActive = false;
+            EraseRow();
             Plugin.Log.LogInfo("[Recruit] decided row " + c.select_now);
+        }
+
+        /// <summary>窓に描いた 3 行目の字を外す (決定した / 3 行目を取り下げた時)。窓が既に消えていれば何もしない。</summary>
+        private static void EraseRow()
+        {
+            if (s_rowWin == null) { s_rowTexts.Clear(); return; }
+            int removed = 0;
+            try
+            {
+                List<Window.DrawText> list = s_rowWin.m_draw_text;
+                for (int i = 0; i < s_rowTexts.Count; i++) if (list.Remove(s_rowTexts[i])) removed++;
+            }
+            catch (Exception e) { Plugin.Log.LogWarning("[Recruit] erase row failed: " + e.Message); }
+            if (removed > 0) Plugin.Log.LogInfo("[Recruit] row erased: " + removed + " chars");
+            s_rowTexts.Clear();
+            s_rowWin = null;
         }
 
         private static void Fail(string where, Exception e)
@@ -416,6 +448,7 @@ namespace RS2QoL.Patches
             s_failed = true;
             s_open = false;
             s_rowActive = false;
+            EraseRow();
         }
 
         // ---------------------------------------------------------------- 窓
